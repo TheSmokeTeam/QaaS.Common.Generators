@@ -2,6 +2,7 @@ using System.ComponentModel;
 using System.ComponentModel.DataAnnotations;
 using System.Diagnostics.CodeAnalysis;
 using QaaS.Common.Generators.FromDataSourcesGenerators;
+using QaaS.Framework.Configurations.CustomValidationAttributes;
 
 namespace QaaS.Common.Generators.ConfigurationObjects.FromDataSourcesConfigurations;
 
@@ -10,6 +11,7 @@ namespace QaaS.Common.Generators.ConfigurationObjects.FromDataSourcesConfigurati
 /// </summary>
 /// <qaas-docs group="Existing data sources" subgroup="Pcap files" />
 [ExcludeFromCodeCoverage]
+[PropertyComparison(nameof(MinPacketSize), nameof(MaxPacketSize), PropertyComparisonOperator.LessThanOrEqual)]
 [Description("Generates one raw packet data item per frame in pcap or pcapng data source files")]
 public record FromPcapDataSourcesConfiguration : BaseFromDataSourcesConfiguration
 {

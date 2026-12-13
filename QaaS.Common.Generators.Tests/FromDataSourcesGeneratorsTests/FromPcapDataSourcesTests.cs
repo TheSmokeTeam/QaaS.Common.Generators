@@ -1,4 +1,5 @@
 using System.Collections.Immutable;
+using System.ComponentModel.DataAnnotations;
 using NUnit.Framework;
 using QaaS.Common.Generators.ConfigurationObjects.FromDataSourcesConfigurations;
 using QaaS.Common.Generators.FromDataSourcesGenerators;
@@ -40,6 +41,57 @@ public class FromPcapDataSourcesTests
         Assert.That(result[0].MetaData?.Packet?.OriginalLength, Is.EqualTo(first.Length + 2));
         Assert.That(result[1].MetaData?.Packet?.LinkType, Is.EqualTo("Ethernet"));
         Assert.That(result[1].MetaData?.Packet?.ProtocolMetadata?["format"], Is.EqualTo("pcap"));
+    }
+
+    [Test]
+    public void Generate_AppliesFiltersSkipAndCountAcrossSources()
+    {
+        var first = new DataSource { Name = "first" };
+        first.SetGeneratedData([
+            new Data<object> { Body = CreatePcap([1], [2, 3]) }
+        ]);
+        var second = new DataSource { Name = "second" };
+        second.SetGeneratedData([
+            new Data<object> { Body = CreatePcap([4, 5, 6]) }
+        ]);
+
+        var generator = new FromPcapDataSources
+        {
+            Context = Globals.Context,
+            Configuration = new FromPcapDataSourcesConfiguration
+            {
+                MinPacketSize = 2,
+                Skip = 1,
+                Count = 1
+            }
+        };
+
+        var result = generator.Generate(
+            ImmutableList<SessionData>.Empty,
+            ImmutableList.Create(first, second)).ToList();
+
+        Assert.That(result, Has.Count.EqualTo(1));
+        Assert.That((byte[])result[0].Body!, Is.EqualTo(new byte[] { 4, 5, 6 }));
+    }
+
+    [Test]
+    public void Configuration_RejectsMinimumPacketSizeAboveMaximum()
+    {
+        var configuration = new FromPcapDataSourcesConfiguration
+        {
+            MinPacketSize = 10,
+            MaxPacketSize = 5
+        };
+        var results = new List<ValidationResult>();
+
+        var isValid = Validator.TryValidateObject(
+            configuration,
+            new ValidationContext(configuration),
+            results,
+            validateAllProperties: true);
+
+        Assert.That(isValid, Is.False);
+        Assert.That(results.Single().ErrorMessage, Does.Contain("less than or equal to"));
     }
 
     private static byte[] CreatePcap(params byte[][] packets)

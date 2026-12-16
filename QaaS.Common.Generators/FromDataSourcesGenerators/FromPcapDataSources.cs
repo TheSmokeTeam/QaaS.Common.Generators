@@ -1,7 +1,7 @@
 using System.Collections.Immutable;
 using Microsoft.Extensions.Logging;
 using QaaS.Common.Generators.ConfigurationObjects.FromDataSourcesConfigurations;
-using QaaS.Common.Generators.FromDataSourcesGenerators.Utils;
+using QaaS.Framework.Protocols.Protocols.Packet;
 using QaaS.Framework.SDK.DataSourceObjects;
 using QaaS.Framework.SDK.Hooks.Generator;
 using QaaS.Framework.SDK.Session.DataObjects;
@@ -76,9 +76,9 @@ public sealed class FromPcapDataSources : BaseGenerator<FromPcapDataSourcesConfi
         packetSize >= Configuration.MinPacketSize.GetValueOrDefault() &&
         (Configuration.MaxPacketSize is not > 0 || packetSize <= Configuration.MaxPacketSize);
 
-    private IEnumerable<PcapPacketParser.PcapPacket> ReadPackets(byte[] captureBytes, string dataSourceName)
+    private IEnumerable<CapturedPacket> ReadPackets(byte[] captureBytes, string dataSourceName)
     {
-        using var enumerator = PcapPacketParser.Read(captureBytes).GetEnumerator();
+        using var enumerator = PcapCaptureReader.Read(captureBytes).GetEnumerator();
         while (true)
         {
             bool hasPacket;
@@ -104,7 +104,7 @@ public sealed class FromPcapDataSources : BaseGenerator<FromPcapDataSourcesConfi
 
     private static MetaData CreateMetaData(
         MetaData? sourceMetaData,
-        PcapPacketParser.PcapPacket packet,
+        CapturedPacket packet,
         int sequenceIndex)
     {
         var storage = sourceMetaData?.Storage?.Key is { } sourceKey
@@ -121,7 +121,7 @@ public sealed class FromPcapDataSources : BaseGenerator<FromPcapDataSourcesConfi
                 CapturedLength = packet.CapturedLength,
                 OriginalLength = packet.OriginalLength,
                 LinkType = packet.LinkType,
-                ProtocolMetadata = packet.ProtocolMetadata
+                ProtocolMetadata = packet.ProtocolMetadata.ToDictionary()
             }
         };
     }

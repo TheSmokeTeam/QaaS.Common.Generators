@@ -1,3 +1,4 @@
+using Microsoft.Extensions.Configuration;
 using System.Collections.Immutable;
 using NUnit.Framework;
 using QaaS.Common.Generators.ConfigurationObjects.FromDataSourcesConfigurations;
@@ -12,6 +13,26 @@ namespace QaaS.Common.Generators.Tests.FromDataSourcesGeneratorsTests;
 [TestFixture]
 public class FromPcapTests
 {
+    [TestCase(20, 0, true)]
+    [TestCase(20, null, true)]
+    [TestCase(20, 20, true)]
+    [TestCase(20, 19, false)]
+    [TestCase(0, -1, false)]
+    public void PacketSizeBounds_UseConfigurationAttributes(int min, int? max, bool valid)
+    {
+        var settings = new ConfigurationBuilder()
+            .AddInMemoryCollection(new Dictionary<string, string?>
+            {
+                ["MinPacketSize"] = min.ToString(),
+                ["MaxPacketSize"] = max?.ToString()
+            }).Build();
+        var generator = new FromPcap { Context = Globals.Context };
+
+        var errors = generator.LoadAndValidateConfiguration(settings);
+
+        Assert.That(errors, valid ? Is.Empty : Is.Not.Empty);
+    }
+
     [Test]
     public void Generate_PreservesFrameOrderBytesAndMetadata()
     {

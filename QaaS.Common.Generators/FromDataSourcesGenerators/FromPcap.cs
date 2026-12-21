@@ -1,5 +1,4 @@
 using System.Collections.Immutable;
-using System.ComponentModel.DataAnnotations;
 using QaaS.Common.Generators.ConfigurationObjects.FromDataSourcesConfigurations;
 using QaaS.Framework.Protocols.Protocols.Packet;
 using QaaS.Framework.SDK.DataSourceObjects;
@@ -23,45 +22,51 @@ public class FromPcap : BaseGenerator<FromPcapConfiguration>
         IImmutableList<SessionData> sessionDataList,
         IImmutableList<DataSource> dataSourceList)
     {
-        Validator.ValidateObject(Configuration, new ValidationContext(Configuration), validateAllProperties: true);
         if (Configuration.Count == 0) yield break;
-        var skip = Configuration.Skip ?? 0;
-        long index = 0;
-        foreach (var source in dataSourceList)
-            foreach (var file in source.Retrieve(sessionDataList))
-            {
-                if (file.Body is not byte[] bytes)
-                    throw new InvalidDataException($"Data source '{source.Name}' must supply binary capture files.");
-                using var stream = new MemoryStream(bytes, writable: false);
-                foreach (var frame in PacketPcapCodec.Read(stream))
-                {
-                    var packet = frame.MetaData!.Packet!;
-                    if (packet.CapturedLength < Configuration.MinPacketSize ||
-                        (Configuration.MaxPacketSize > 0 && packet.CapturedLength > Configuration.MaxPacketSize))
-                        continue;
-                    if (skip > 0)
-                    {
-                        skip--;
-                        continue;
-                    }
 
-                    var metadata = file.MetaData ?? new MetaData();
-                    yield return new Data<object>
-                    {
-                        Body = frame.Body,
-                        MetaData = metadata with
-                        {
-                            Packet = packet with { SequenceIndex = index },
-                            Storage = metadata.Storage?.Key is { } key
-                                ? metadata.Storage with { Key = $"{key}#packet={index}" }
-                                : metadata.Storage
-                        }
-                    };
-                    if (++index == Configuration.Count) yield break;
+        var frames = dataSourceList
+            .SelectMany(source => ReadFrames(source, sessionDataList))
+            .Skip(Configuration.Skip ?? 0);
+
+        long index = 0;
+        foreach (var (frame, source) in frames)
+        {
+            var packet = frame.MetaData!.Packet!;
+            yield return new Data<object>
+            {
+                Body = frame.Body,
+                MetaData = source with
+                {
+                    Packet = packet with { SequenceIndex = index },
+                    Storage = source.Storage?.Key is { } key
+                        ? source.Storage with { Key = $"{key}#packet={index}" }
+                        : source.Storage
                 }
-            }
+            };
+            if (++index == Configuration.Count) yield break;
+        }
+
         if (Configuration.Count is { } requested && index < requested)
             throw new ArgumentException($"Requested {requested} frames, but only {index} matched across all capture files.",
                 nameof(Configuration.Count));
+    }
+
+    private IEnumerable<(Data<object> Frame, MetaData Source)> ReadFrames(
+        DataSource source, IImmutableList<SessionData> sessions)
+    {
+        foreach (var file in source.Retrieve(sessions))
+        {
+            if (file.Body is not byte[] bytes)
+                throw new InvalidDataException($"Data source '{source.Name}' must supply binary capture files.");
+
+            using var stream = new MemoryStream(bytes, writable: false);
+            var metadata = file.MetaData ?? new MetaData();
+            foreach (var frame in PacketPcapCodec.Read(stream))
+            {
+                var length = frame.MetaData!.Packet!.CapturedLength;
+                if (length < Configuration.MinPacketSize || length > Configuration.MaxPacketSize) continue;
+                yield return (frame, metadata);
+            }
+        }
     }
 }

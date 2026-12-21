@@ -1,3 +1,5 @@
+using System.ComponentModel;
+using System.Reflection;
 using Microsoft.Extensions.Configuration;
 using System.Collections.Immutable;
 using NUnit.Framework;
@@ -13,6 +15,17 @@ namespace QaaS.Common.Generators.Tests.FromDataSourcesGeneratorsTests;
 [TestFixture]
 public class FromPcapTests
 {
+    [TestCase(nameof(FromPcapConfiguration.MinPacketSize))]
+    [TestCase(nameof(FromPcapConfiguration.MaxPacketSize))]
+    [TestCase(nameof(FromPcapConfiguration.Skip))]
+    public void PacketFilters_DescribeTheirDefaults(string name)
+    {
+        var property = typeof(FromPcapConfiguration).GetProperty(name)!;
+        var declared = property.GetCustomAttribute<DefaultValueAttribute>();
+        Assert.That(declared, Is.Not.Null);
+        Assert.That(declared!.Value, Is.EqualTo(property.GetValue(new FromPcapConfiguration())));
+    }
+
     [TestCase(20, 0, true)]
     [TestCase(20, null, true)]
     [TestCase(20, 20, true)]

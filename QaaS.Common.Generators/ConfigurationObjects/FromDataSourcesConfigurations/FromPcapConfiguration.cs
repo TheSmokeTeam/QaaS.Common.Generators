@@ -14,15 +14,12 @@ namespace QaaS.Common.Generators.ConfigurationObjects.FromDataSourcesConfigurati
 [Description("Expands binary PCAP or PCAPNG source items into one raw frame per item in file order")]
 public record FromPcapConfiguration : BaseFromDataSourcesConfiguration
 {
-    /// <summary>Skips larger frames, measured in captured bytes.</summary>
-    [Range(0, int.MaxValue), Description("Maximum packet size in bytes. Larger packets are skipped. 0 or null means no limit.")]
-    public int? MaxPacketSize { get; init => field = value == 0 ? null : value; }
+    [Range(0, int.MaxValue), Description("Maximum captured frame size in bytes. Zero means no limit"), DefaultValue(null)]
+    public int? MaxPacketSize { get; set => field = value == 0 ? null : value; }
 
-    /// <summary>Skips smaller frames, measured in captured bytes.</summary>
-    [Range(0, int.MaxValue), Description("Minimum packet size in bytes. Smaller packets are skipped. 0 or null means no limit.")]
-    public int? MinPacketSize { get; init; }
+    [Range(0, int.MaxValue), Description("Minimum captured frame size in bytes"), DefaultValue(null)]
+    public int? MinPacketSize { get; set; }
 
-    /// <summary>Number of initial packets to skip across all source files.</summary>
-    [Range(0, int.MaxValue), Description("Number of initial packets to skip across all source files. 0 or null means no skip.")]
-    public int? Skip { get; init; }
+    [Range(0, int.MaxValue), Description("Number of matching frames to skip across all files"), DefaultValue(null)]
+    public int? Skip { get; set; }
 }

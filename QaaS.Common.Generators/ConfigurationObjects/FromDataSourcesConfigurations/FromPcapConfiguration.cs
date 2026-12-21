@@ -1,27 +1,34 @@
 using System.ComponentModel;
 using System.ComponentModel.DataAnnotations;
-using System.Diagnostics.CodeAnalysis;
 using QaaS.Common.Generators.FromDataSourcesGenerators;
 
 namespace QaaS.Common.Generators.ConfigurationObjects.FromDataSourcesConfigurations;
 
 /// <summary>
-/// Configuration for <see cref="FromPcapDataSources"/>.
+/// Configuration for <see cref="FromPcap"/>.
 /// </summary>
 /// <qaas-docs group="Existing data sources" subgroup="Pcap files" />
-[ExcludeFromCodeCoverage]
-[Description("Generates one raw packet data item per frame in pcap or pcapng data source files")]
-public record FromPcapDataSourcesConfiguration : BaseFromDataSourcesConfiguration
+[Display(Name = nameof(FromPcap))]
+[Description("Expands binary PCAP or PCAPNG source items into one raw frame per item in file order")]
+public record FromPcapConfiguration : BaseFromDataSourcesConfiguration, IValidatableObject
 {
-    /// <summary>Maximum packet size in bytes; larger packets are skipped.</summary>
+    /// <summary>Skips larger frames, measured in captured bytes.</summary>
     [Range(0, int.MaxValue), Description("Maximum packet size in bytes. Larger packets are skipped. 0 or null means no limit.")]
     public int? MaxPacketSize { get; init; }
 
-    /// <summary>Minimum packet size in bytes; smaller packets are skipped.</summary>
+    /// <summary>Skips smaller frames, measured in captured bytes.</summary>
     [Range(0, int.MaxValue), Description("Minimum packet size in bytes. Smaller packets are skipped. 0 or null means no limit.")]
     public int? MinPacketSize { get; init; }
 
     /// <summary>Number of initial packets to skip across all source files.</summary>
     [Range(0, int.MaxValue), Description("Number of initial packets to skip across all source files. 0 or null means no skip.")]
     public int? Skip { get; init; }
+
+    /// <summary>Checks the inclusive frame size range.</summary>
+    public IEnumerable<ValidationResult> Validate(ValidationContext validationContext)
+    {
+        if (MaxPacketSize is > 0 && MinPacketSize > MaxPacketSize)
+            yield return new ValidationResult("MinPacketSize cannot exceed MaxPacketSize.",
+                [nameof(MinPacketSize), nameof(MaxPacketSize)]);
+    }
 }

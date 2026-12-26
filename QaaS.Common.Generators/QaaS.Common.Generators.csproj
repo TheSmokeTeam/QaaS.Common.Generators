@@ -17,12 +17,12 @@
         <PackageReadmeFile>README.md</PackageReadmeFile>
     </PropertyGroup>
 
-  <ItemGroup>
+    <ItemGroup>
     <PackageReference Include="JsonPath.Net" Version="3.0.2" />
-    <PackageReference Include="QaaS.Framework.Configurations" Version="1.9.2-beta.1" />
-    <PackageReference Include="QaaS.Framework.Protocols" Version="1.9.2-beta.1" />
-    <PackageReference Include="QaaS.Framework.SDK" Version="1.9.2-beta.1" />
-    <PackageReference Include="QaaS.Framework.Serialization" Version="1.9.2-beta.1" />
+    <PackageReference Include="QaaS.Framework.Configurations" Version="1.9.2-pcap.6" />
+    <PackageReference Include="QaaS.Framework.Protocols" Version="1.9.2-pcap.6" />
+    <PackageReference Include="QaaS.Framework.SDK" Version="1.9.2-pcap.6" />
+    <PackageReference Include="QaaS.Framework.Serialization" Version="1.9.2-pcap.6" />
       <PackageReference Include="System.IO.Abstractions" Version="22.1.0" />
     </ItemGroup>
 
